@@ -361,10 +361,8 @@ body.vmode>nav,body.vmode>header,body.vmode>.marq,body.vmode>section:not(#work),
     </dl>
   </div>
   <div class="panel">
-    <form id="f" name="enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
-      <input type="hidden" name="form-name" value="enquiry">
-      <input type="hidden" name="subject" data-remove-prefix value="New portfolio enquiry (%{submissionId})">
-      <p class="hp"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <form id="f" name="enquiry" method="POST" novalidate>
+      <p class="hp"><label>Leave empty <input name="_honey" tabindex="-1" autocomplete="off"></label></p>
       <h3>Tell me about your workflow</h3>
       <span class="t" id="arl">Which area?</span>
       <div class="f" id="area" role="radiogroup" aria-labelledby="arl"></div>
@@ -708,8 +706,13 @@ $('f').addEventListener('submit',async e=>{
   if(!$('task').value.trim()){m.style.color='var(--wip)';m.textContent='Tell me a little about the task first.';$('task').focus();return;}
   $('sb').disabled=true;m.style.color='var(--mut)';m.textContent='Sending…';
   try{
-    const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData($('f'))).toString()});
-    if(!r.ok)throw 0;
+    const d=Object.fromEntries(new FormData($('f')));
+    if(!d._honey){
+      d._subject='New portfolio enquiry from '+(d.name||d.email);d._template='table';d._captcha='false';
+      const r=await fetch('https://formsubmit.co/ajax/aarushi.mamgain.dev@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||String(j.success)!=='true')throw 0;
+    }
     m.style.color='var(--mint)';m.textContent='Thanks, your enquiry is in. I will get back to you soon.';$('f').reset();
   }catch(_){m.style.color='var(--wip)';m.textContent='Sorry, the form couldn’t send just now. Please email aarushi.mamgain.dev@gmail.com or WhatsApp +91 87429 69444.';}
   $('sb').disabled=false;
