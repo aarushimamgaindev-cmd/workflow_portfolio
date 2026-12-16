@@ -706,12 +706,15 @@ $('f').addEventListener('submit',async e=>{
   if(!$('task').value.trim()){m.style.color='var(--wip)';m.textContent='Tell me a little about the task first.';$('task').focus();return;}
   $('sb').disabled=true;m.style.color='var(--mut)';m.textContent='Sending…';
   try{
-    const d=Object.fromEntries(new FormData($('f')));
-    if(!d._honey){
-      d._subject='New portfolio enquiry from '+(d.name||d.email);d._template='table';d._captcha='false';
-      const r=await fetch('https://formsubmit.co/ajax/aarushi.mamgain.dev@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||String(j.success)!=='true')throw 0;
+    const fd=new FormData($('f'));
+    if(!fd.get('_honey')){
+      fd.append('_subject','New portfolio enquiry from '+(fd.get('name')||fd.get('email')));fd.append('_template','table');fd.append('_captcha','false');
+      // keepalive lets the request finish in the background even if the visitor leaves the page
+      const send=fetch('https://formsubmit.co/ajax/aarushi.mamgain.dev@gmail.com',{method:'POST',headers:{'Accept':'application/json'},body:fd,keepalive:true})
+        .then(r=>r.json()).then(j=>{if(String(j.success)!=='true')throw 0;});
+      // Wait at most 1.5 s: only a quick failure (offline, blocked) shows the error; otherwise confirm while the email keeps processing
+      await Promise.race([send,new Promise(r=>setTimeout(r,1500))]);
+      send.catch(()=>{});
     }
     m.style.color='var(--mint)';m.textContent='Thanks, your enquiry is in. I will get back to you soon.';$('f').reset();
   }catch(_){m.style.color='var(--wip)';m.textContent='Sorry, the form couldn’t send just now. Please email aarushi.mamgain.dev@gmail.com or WhatsApp +91 87429 69444.';}
